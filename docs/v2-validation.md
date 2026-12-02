@@ -1,23 +1,9 @@
-# Commerce Intelligence v2 — acceptance checklist
+# Commerce Intelligence v2 — release checklist
 
-## Implemented
-- Responsive public dashboard with enterprise color tokens, Inter and JetBrains Mono,
-  accessible theme controls, reduced motion support, and dark sidebar.
-- Channel revenue per session and revenue share; CSV export uses the same filtered rows.
-- Calendar-day trend fills dates without orders with zero revenue; KPI scope stays full-period.
-- Seven browser-side reconciliation checks with a dedicated provenance view.
-- Public snapshot requires the canonical generated fixture; only named aggregate columns are exported.
-- CI runs Node regression tests after exporting the database-backed snapshot.
-
-## Release gates
-- Python and dbt workflow passes, including integration tests and snapshot export.
-- Review public dashboard in desktop and mobile browsers, both themes; exercise navigation,
-  chart windows, search and CSV exports. Confirm no horizontal page overflow.
-- Review changed files for sensitive data. Git history and account-level identity metadata
-  are separate from application data and should be reviewed independently.
-- Update screenshots after visual acceptance; existing README images are from the prior UI.
-
-## Not implemented in this increment
-External source integration, multi-touch attribution, ad-spend metrics, scheduling, production
-authentication, and full theme parity in Streamlit. The public demo is a read-only snapshot,
-not a hosted database-backed application. No real business impact is claimed.
+- Enterprise public dashboard, light/dark mode, responsive navigation and reduced motion.
+- Calendar-day trends, channel efficiency metrics, marketing attribution and cohort view.
+- Nine browser-side reconciliation checks, explicit aggregate export allowlist, canonical synthetic fixture.
+- Optional ECB reference-data connector with offline parsing tests; no external data enters the public commerce snapshot.
+- CI executes Python, dbt, Node and Chromium acceptance tests and generates desktop/mobile screenshots.
+- Review workflow results and screenshots before deployment. README images from the previous local dashboard are historical illustrations; current browser screenshots are workflow artifacts.
+- Limitations: no production authentication, live commerce API or scheduler, real campaign attribution, or full feature parity in the local Streamlit app. All business metrics are simulated. No actual business outcomes are claimed.

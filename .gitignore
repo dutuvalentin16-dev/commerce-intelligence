@@ -14,3 +14,7 @@ dbt_packages/
 demo/data.json
 data/incremental/
 .user.yml
+
+# Optional external reference cache (never part of the public demo)
+data/reference/
+artifacts/

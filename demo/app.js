@@ -4,6 +4,7 @@ const paths = {
     overview: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
     acquisition: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     categories: '<path d="M3 7h18v13H3zM3 7l3-4h12l3 4M9 11h6"/>',
+    marketing: '<path d="M3 20h18M5 16v-5m5 5V7m5 9V4m5 12V9"/>',
     quality: '<path d="M12 3 4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6z"/><path d="m8 12 3 3 5-6"/>',
     guide: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
     collapse: '<path d="m11 7-5 5 5 5m7-10-5 5 5 5"/>',
@@ -34,6 +35,7 @@ const pages = {
     overview: ['Commerce overview', 'Sales, acquisition and customer behavior.'],
     acquisition: ['Acquisition performance', 'Understand which channels bring sessions, conversions and revenue.'],
     categories: ['Category performance', 'Explore paid sales contribution and estimated product margin.'],
+    marketing: ['Marketing intelligence', 'Compare attribution models, modeled acquisition efficiency and customer cohorts.'],
     quality: ['Data quality', 'Inspect source reconciliation and reporting integrity.'],
     guide: ['Behind the numbers', 'Traceable sources, explicit definitions and honest limitations.']
 };
@@ -138,6 +140,15 @@ function categories() {
     return `<div class="grid equal"><section class="panel"><h2>Revenue contribution</h2><p class="muted">Paid sales by product category · RON</p>${bars(data.categories,r=>r.category,'net_revenue')}</section><section class="panel"><h2>Estimated product margin</h2><p class="muted">Paid sales less synthetic product cost · RON</p>${bars(data.categories,r=>r.category,'estimated_product_margin')}</section></div><section class="panel"><div class="table-head"><div><h2>Category breakdown</h2><p class="muted">Excludes tax, shipping, overhead and acquisition cost</p></div><button id="export-categories" class="secondary">${icon('download')}Export CSV</button></div><div class="table-wrap"><table><thead><tr>${['Category','Paid units','Revenue (RON)','Product margin (RON)'].map(v=>`<th scope="col">${v}</th>`).join('')}</tr></thead><tbody>${data.categories.map(r=>`<tr><td>${esc(r.category)}</td><td>${fmt(r.paid_units)}</td><td>${fmt(r.net_revenue,2)}</td><td>${fmt(r.estimated_product_margin,2)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
 
+let attribution = 'conversion_session_cents';
+const attributionNames = {conversion_session_cents:'Conversion session', first_touch_cents:'First touch', linear_cents:'Linear'};
+function marketing() {
+    const m = data.marketing;
+    const rows = [...m.channels].sort((a,b)=>b[attribution]-a[attribution]);
+    const total = m.total_revenue_cents / 100;
+    const spend = CommerceAnalytics.sum(rows,'modeled_spend_cents') / 100;
+    return `<section class="panel"><div class="table-head"><div><h2>Revenue attribution</h2><p class="muted">Synthetic journeys · 30-day lookback · No causal or incrementality claims</p></div><button id="export-marketing" class="secondary">Export CSV</button></div><div class="trend-controls">${Object.entries(attributionNames).map(([k,v])=>`<button data-attribution="${k}" class="${k===attribution?'active':''}" aria-pressed="${k===attribution}">${v}</button>`).join('')}</div><div class="grid equal marketing-grid"><div><h3>Attributed revenue · RON</h3>${bars(rows.map(r=>({...r,amount:r[attribution]/100})),r=>names[r.channel]||r.channel,'amount')}</div><div class="assumptions"><h3>Scenario assumptions</h3><p>Paid search: 3.50 RON/session. Social: 1.80 RON/session. All other costs are unmodeled, not free.</p><p><strong>${fmt(total,2)} RON</strong> attributed revenue</p><p><strong>${fmt(spend,2)} RON</strong> modeled media spend</p><p class="muted">ROAS is a simulation using attributed revenue divided by modeled channel spend. It is not profit or actual campaign performance.</p></div></div><div class="table-wrap"><table><thead><tr>${['Channel','Sessions','Modeled spend (RON)','Attributed revenue (RON)','Modeled ROAS'].map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(names[r.channel]||r.channel)}</td><td>${fmt(r.sessions)}</td><td>${r.modeled_spend_cents?fmt(r.modeled_spend_cents/100,2):'Unmodeled'}</td><td>${fmt(r[attribution]/100,2)}</td><td>${r.modeled_spend_cents?fmt(r[attribution]/r.modeled_spend_cents,2)+'×':'—'}</td></tr>`).join('')}</tbody></table></div></section><section class="panel"><h2>Purchase cohort retention</h2><p class="muted">Month of first observed paid purchase. Only complete follow-up months are displayed; incomplete months are unavailable.</p><div class="table-wrap"><table><thead><tr><th>First purchase month</th><th>Buyers</th><th>M0</th><th>M1</th><th>M2</th></tr></thead><tbody>${m.cohorts.map(c=>`<tr><td>${esc(c.cohort)}</td><td>${c.customers}</td><td>100%</td>${[1,2].map(n=>{const cell=c.months.find(x=>x.offset===n);return `<td class="${cell?'cohort-cell':''}">${cell?fmt(cell.buyers/c.customers*100,1)+'%':'—'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+}
 function quality() {
     const results = CommerceAnalytics.checks(data);
     return `<section class="panel"><div class="table-head"><div><h2>Snapshot validation</h2><p class="muted">Browser-side checks against independently calculated source totals. CI runs additional Python and dbt tests before export.</p></div><span class="badge">${results.filter(r=>r.pass).length} / ${results.length} passed</span></div><div class="check-list">${results.map(r=>`<div class="check-row"><span>${esc(r.label)}</span><strong class="${r.pass?'pass':'fail'}">${r.pass?'Passed':'Failed'}</strong></div>`).join('')}</div></section><section class="panel guide"><h2>Snapshot provenance</h2><p>Source: deterministic synthetic CSV fixture. Only aggregate marts are published. No customer-level records, credentials or external analytics tracking are included in the snapshot.</p><p>Build timestamp: <code>${esc(data.metadata.generated_at)}</code></p><p>Source revision: <code>${esc(data.metadata.commit)}</code></p></section>`;
@@ -169,6 +180,7 @@ function render() {
         overview,
         acquisition,
         categories,
+        marketing,
         quality,
         guide
     } [view])();
@@ -176,6 +188,12 @@ function render() {
         windowDays = Number(b.dataset.days);
         render();
     });
+    document.querySelectorAll('[data-attribution]').forEach(b=>b.onclick=()=>{attribution=b.dataset.attribution;render();});
+    const marketingExport=document.querySelector('#export-marketing');
+    if(marketingExport) marketingExport.onclick=()=>csvDownload([
+        ['Channel','Attribution model','Sessions','Modeled spend RON','Attributed revenue RON','Modeled ROAS'],
+        ...data.marketing.channels.map(r=>[names[r.channel]||r.channel,attributionNames[attribution],r.sessions,r.modeled_spend_cents?r.modeled_spend_cents/100:'',r[attribution]/100,r.modeled_spend_cents?r[attribution]/r.modeled_spend_cents:''])
+    ],'marketing-attribution.csv');
     const search = document.querySelector('#search');
     if (search) search.oninput = () => {
         channelSearch = search.value;
@@ -222,6 +240,7 @@ fetch('data.json').then(r => {
     return r.json();
 }).then(snapshot => {
     data = snapshot;
+    if (!data.marketing) throw Error('Marketing snapshot missing');
     const checks = CommerceAnalytics.checks(data);
     if (checks.some(c => !c.pass)) throw Error('Snapshot validation failed: ' + checks.filter(c=>!c.pass).map(c=>c.label).join(', '));
     CommerceAnalytics.calendarDays(data.daily);

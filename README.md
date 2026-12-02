@@ -17,6 +17,30 @@ An end-to-end ecommerce analytics pipeline with Python ingestion, PostgreSQL, di
 > All customer, order and session data are synthetic. Monetary values use fictional RON; reported results describe the generated dataset, not actual business performance.
 
 ## Version 2 — reporting workspace
+
+### Marketing intelligence
+The public demo compares conversion-session, first-touch and linear revenue attribution
+within a 30-day observed journey, with exact integer-cent allocation and source
+reconciliation. It includes a modeled paid-media spend/ROAS scenario and first-observed
+purchase-month cohorts. No real campaign performance, causal lift, or lifetime acquisition
+is claimed. Only channel and cohort aggregates are exported; no customer IDs are published.
+See [methodology](docs/marketing-methodology.md).
+
+### Optional public API connector
+Fetch official ECB RON-per-EUR reference observations independently of the synthetic demo:
+
+```bash
+python -m commerce_pipeline.ecb_reference --start 2026-01-01 --end 2026-03-31
+```
+
+The cache is ignored by Git and not published. It is intentionally not used to convert
+fictional revenue. See [ECB API documentation](https://data.ecb.europa.eu/help/api/data-examples).
+The connector has offline validation tests; the live request is optional.
+
+### Browser acceptance
+CI runs Chromium at desktop/mobile sizes, tests both themes, attribution controls,
+navigation, filtering and CSV download, and uploads screenshots as workflow artifacts.
+
 The public workspace adds a responsive enterprise layout, persistent light/dark theme,
 a data-quality view, calendar-day revenue trends, and acquisition efficiency metrics
 (revenue per session and revenue share). The local Streamlit app uses the matching
@@ -36,7 +60,7 @@ The main Python/Streamlit application remains available through the local quicks
 
 ![Commerce overview: revenue, orders, conversion and acquisition](docs/images/dashboard-overview.png)
 
-The public workspace covers overview, acquisition, category economics, data quality and metric definitions.
+The public workspace covers overview, acquisition, category economics, marketing intelligence, data quality and metric definitions.
 An enterprise light/dark public interface uses local SVG icons, a collapsible icon rail,
 semantic HTML tables and data-driven weekly sparklines.
 Charts include hover details and a selectable trend window; channel/category tables can
@@ -82,7 +106,7 @@ flowchart TD
 - **Transformations:** staging, two facts and two Type 1 dimensions, order compatibility view, daily/channel/category/repeat-customer marts.
 - **Checks:** unique and not-null IDs, relational consistency, acceptable statuses, revenue reconciliation and conversion-rate bounds.
 - **Idempotence:** full replacement and incremental UPSERT both run atomically; repeating a batch preserves the same data.
-- **Limitations:** simple offline batch processing, no external API yet, no scheduling yet, no production secrets handling or end-user authentication.
+- **Limitations:** simple offline batch processing, optional reference API is separate, no scheduling yet, no production secrets handling or end-user authentication.
 
 ## Quickstart (Windows, Mac or Linux)
 
@@ -190,9 +214,9 @@ The verified system includes: full and incremental ingestion, dimensional models
 reporting, independent metric reconciliation, a reporting UI and automated CI. It can
 be explored through the public demo and reproduced locally using the documented setup.
 
-The next engineering milestones are a licensed public source and persisted run monitoring. API
-integration, Dagster, cohort analysis and anomaly detection remain future work. None
-of these capabilities is claimed by the current demo.
+The next engineering milestones are persisted run monitoring, a commerce-source API,
+Dagster scheduling and anomaly detection. The optional ECB reference connector and
+synthetic marketing cohorts are implemented separately from the core dbt marts.
 
 The [walkthrough](docs/demo-guide.md) describes reproducible validation and the modeling decisions.
 

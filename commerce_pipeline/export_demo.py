@@ -13,6 +13,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 from commerce_pipeline.verify_metrics import verify
+from commerce_pipeline.marketing import aggregate
 from commerce_pipeline.generate_sample_data import generate, write_csv, TABLE_FIELDS
 
 
@@ -54,6 +55,9 @@ def export(output: Path) -> None:
         conn.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
         for key, (table, order, columns) in tables.items():
             payload[key] = conn.execute(f'SELECT {columns} FROM analytics.{table} ORDER BY {order}').fetchall()
+    payload['marketing'] = aggregate(Path('data/sample'))
+    if payload['marketing']['total_revenue_cents'] != int(Decimal(baseline['revenue']) * 100):
+        raise ValueError('Marketing revenue does not reconcile with source')
     def encode(value):
         if isinstance(value, Decimal):
             return float(value)

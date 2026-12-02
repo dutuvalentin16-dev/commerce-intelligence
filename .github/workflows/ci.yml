@@ -74,6 +74,19 @@ jobs:
           node --check demo/app.js
           node --check demo/analytics.js
           node --test tests/demo-analytics.test.cjs
+      - name: Install browser test runner
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Browser acceptance checks (desktop and mobile)
+        run: python tests/browser_smoke.py
+      - name: Upload browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-browser-screenshots
+          path: artifacts/*.png
+          if-no-files-found: ignore
       - name: Configure GitHub Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5

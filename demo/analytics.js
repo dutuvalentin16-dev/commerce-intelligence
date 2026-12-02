@@ -29,7 +29,7 @@
         const validRows = d.daily.length > 0 && d.channels.length > 0 && d.categories.length > 0 && d.repeat.length === 1;
         if (!validRows) return [{label:'Reporting tables present', pass:false}];
         const r = d.repeat[0];
-        return [
+        const results = [
             {label:'Four revenue marts reconcile to source', pass:[sum(d.daily,'net_revenue'),sum(d.channels,'net_revenue'),sum(d.categories,'net_revenue'),r.total_customer_revenue].every(v => money(v) && cents(v) === revenue)},
             {label:'Paid and total order counts match source', pass:sum(d.daily,'paid_orders') === b.paid_orders && sum(d.daily,'all_orders') === b.orders},
             {label:'Daily order statuses balance', pass:d.daily.every(x => [x.all_orders,x.paid_orders,x.cancelled_orders,x.refunded_orders].every(integer) && x.all_orders === x.paid_orders+x.cancelled_orders+x.refunded_orders && money(x.net_revenue) && x.net_revenue >= 0)},
@@ -38,6 +38,12 @@
             {label:'Customer counts and repeat rate match source', pass:r.paying_customers === b.paying_customers && r.repeat_customers === b.repeat_customers && integer(r.paying_customers) && integer(r.repeat_customers) && r.repeat_customers <= r.paying_customers && (r.paying_customers > 0 ? money(r.repeat_customer_rate) && Math.abs(r.repeat_customer_rate-r.repeat_customers/r.paying_customers) <= .000051 : r.repeat_customer_rate === null)},
             {label:'Reporting dimensions have unique keys', pass:[[d.daily,'order_date'],[d.channels,'channel'],[d.categories,'category']].every(([rows,k]) => new Set(rows.map(x=>x[k])).size === rows.length)}
         ];
+        if (d.marketing) {
+            const m = d.marketing;
+            results.push({label:'All attribution models reconcile to paid revenue',pass:m.total_revenue_cents === revenue && ['first_touch_cents','conversion_session_cents','linear_cents'].every(k=>m.channels.every(r=>integer(r[k]))&&sum(m.channels,k)===revenue)});
+            results.push({label:'Marketing session and order totals match source',pass:sum(m.channels,'sessions')===b.sessions&&sum(m.channels,'conversion_orders')===b.paid_orders});
+        }
+        return results;
     }
     const api = {sum, ratio, calendarDays, channelMetrics, checks};
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
