@@ -41,7 +41,7 @@ def main():
                 page.locator('a[href="#acquisition"]').click()
                 page.locator("#search").fill("Organic")
                 expect(page.locator("#channel-rows tr")).to_have_count(1)
-                page.locator('a[href="#overview"]').first.click()
+                page.locator('nav a[href="#overview"]').click()
                 page.locator('[data-days="14"]').click()
                 expect(page.locator('[data-days="14"]')).to_have_attribute("aria-pressed","true")
                 assert not errors,errors
