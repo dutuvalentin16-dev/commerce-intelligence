@@ -4,6 +4,7 @@ const paths = {
     overview: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
     acquisition: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     categories: '<path d="M3 7h18v13H3zM3 7l3-4h12l3 4M9 11h6"/>',
+    quality: '<path d="M12 3 4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6z"/><path d="m8 12 3 3 5-6"/>',
     guide: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
     collapse: '<path d="m11 7-5 5 5 5m7-10-5 5 5 5"/>',
     expand: '<path d="m6 7 5 5-5 5m7-10 5 5-5 5"/>',
@@ -33,6 +34,7 @@ const pages = {
     overview: ['Commerce overview', 'Sales, acquisition and customer behavior.'],
     acquisition: ['Acquisition performance', 'Understand which channels bring sessions, conversions and revenue.'],
     categories: ['Category performance', 'Explore paid sales contribution and estimated product margin.'],
+    quality: ['Data quality', 'Inspect source reconciliation and reporting integrity.'],
     guide: ['Behind the numbers', 'Traceable sources, explicit definitions and honest limitations.']
 };
 let data, windowDays = 0,
@@ -45,7 +47,7 @@ function linePoints(values, width, height, pad = 2) {
 }
 
 function spark(values, label) {
-    return `<svg viewBox="0 0 82 36" role="img" aria-label="${esc(label)} 7-day totals"><polyline fill="none" stroke="#17191f" stroke-width="1.7" stroke-linecap="round" points="${linePoints(values,82,36)}"/></svg>`;
+    return `<svg viewBox="0 0 82 36" role="img" aria-label="${esc(label)} 7-day totals"><polyline fill="none" stroke="var(--accent)" stroke-width="1.7" stroke-linecap="round" points="${linePoints(values,82,36)}"/></svg>`;
 }
 
 function blocks(rows, key) {
@@ -59,8 +61,8 @@ function renderKpis() {
         paid = sum(data.daily, 'paid_orders'),
         sessions = sum(data.channels, 'sessions'),
         converted = sum(data.channels, 'converted_sessions');
-    const weeklyRevenue = blocks(data.daily, 'net_revenue'),
-        weeklyPaid = blocks(data.daily, 'paid_orders');
+    const weeklyRevenue = blocks(CommerceAnalytics.calendarDays(data.daily), 'net_revenue'),
+        weeklyPaid = blocks(CommerceAnalytics.calendarDays(data.daily), 'paid_orders');
     const metrics = [
         ['Paid revenue · RON', fmt(revenue), weeklyRevenue],
         ['Paid orders', fmt(paid), weeklyPaid],
@@ -77,7 +79,7 @@ function bars(rows, label, key, percent = false) {
 }
 
 function trend() {
-    let rows = data.daily.map((r, i, all) => ({
+    let rows = CommerceAnalytics.calendarDays(data.daily).map((r, i, all) => ({
         ...r,
         average: i >= 6 ? sum(all.slice(i - 6, i + 1), 'net_revenue') / 7 : null
     }));
@@ -98,22 +100,22 @@ function trend() {
     }, (_, i) => {
         const v = max * i / 4,
             Y = y(v);
-        return `<line x1="${left}" y1="${Y}" x2="${W-right}" y2="${Y}" stroke="#eff1f3"/><text x="${left-10}" y="${Y+4}" text-anchor="end" fill="#667085" font-size="11">${fmt(v/1000,1)}k</text>`;
+        return `<line x1="${left}" y1="${Y}" x2="${W-right}" y2="${Y}" stroke="var(--line)"/><text x="${left-10}" y="${Y+4}" text-anchor="end" fill="var(--muted)" font-size="11">${fmt(v/1000,1)}k</text>`;
     }).join('');
-    const dates = [0, Math.floor((rows.length - 1) / 2), rows.length - 1].map(i => `<text x="${x(i)}" y="${H-10}" text-anchor="middle" fill="#667085" font-size="11">${esc(rows[i].order_date.slice(5))}</text>`).join('');
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Daily revenue and 7-day average in fictional RON">${axis}<polygon points="${left},${H-bottom} ${points} ${W-right},${H-bottom}" fill="#17191f" opacity=".12"/><polyline points="${avg}" fill="none" stroke="#17191f" stroke-width="2.5"/>${rows.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.net_revenue)}" r="5" fill="transparent"><title>${r.order_date}: ${fmt(r.net_revenue,2)} RON</title></circle>`).join('')}${dates}</svg>`;
+    const dates = [0, Math.floor((rows.length - 1) / 2), rows.length - 1].map(i => `<text x="${x(i)}" y="${H-10}" text-anchor="middle" fill="var(--muted)" font-size="11">${esc(rows[i].order_date.slice(5))}</text>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Daily revenue and 7-day average in fictional RON">${axis}<polygon points="${left},${H-bottom} ${points} ${W-right},${H-bottom}" fill="var(--accent)" opacity=".12"/><polyline points="${avg}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>${rows.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.net_revenue)}" r="5" fill="transparent"><title>${r.order_date}: ${fmt(r.net_revenue,2)} RON</title></circle>`).join('')}${dates}</svg>`;
 }
 
 function channelRows() {
-    return data.channels.filter(r => (names[r.channel] || r.channel).toLowerCase().includes(channelSearch.toLowerCase()));
+    return CommerceAnalytics.channelMetrics(data.channels).filter(r => (names[r.channel] || r.channel).toLowerCase().includes(channelSearch.toLowerCase()));
 }
 
 function channelTable() {
-    return `<div class="table-wrap"><table><thead><tr>${['Channel','Sessions','Converted sessions','Conversion','Revenue (RON)'].map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody id="channel-rows">${channelBody()}</tbody></table></div>`;
+    return `<div class="table-wrap"><table><thead><tr>${['Channel','Sessions','Converted sessions','Conversion','Revenue (RON)','RON / session','Revenue share'].map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody id="channel-rows">${channelBody()}</tbody></table></div>`;
 }
 
 function channelBody() {
-    return channelRows().map(r => `<tr><td>${esc(names[r.channel]||r.channel)}</td><td>${fmt(r.sessions)}</td><td>${fmt(r.converted_sessions)}</td><td><span class="badge">${fmt(r.conversion_rate*100,2)}%</span></td><td>${fmt(r.net_revenue,2)}</td></tr>`).join('') || '<tr><td colspan="5">No matching channels.</td></tr>';
+    return channelRows().map(r => `<tr><td>${esc(names[r.channel]||r.channel)}</td><td>${fmt(r.sessions)}</td><td>${fmt(r.converted_sessions)}</td><td><span class="badge">${fmt(r.conversion_rate*100,2)}%</span></td><td>${fmt(r.net_revenue,2)}</td><td>${r.revenue_per_session===null?'—':fmt(r.revenue_per_session,2)}</td><td>${r.revenue_share===null?'—':fmt(r.revenue_share*100,1)+'%'}</td></tr>`).join('') || '<tr><td colspan="7">No matching channels.</td></tr>';
 }
 
 function tablePanel() {
@@ -125,7 +127,7 @@ function overview() {
         best = [...data.channels].sort((a, b) => b.conversion_rate - a.conversion_rate)[0],
         revenue = sum(data.daily, 'net_revenue'),
         r = data.repeat[0];
-    return `<div class="grid"><section class="panel trend"><h2>Revenue over time</h2><p class="muted">Daily paid revenue and 7-day rolling average · RON</p><div class="trend-controls">${[[0,'Full period'],[30,'Last 30 days'],[14,'Last 14 days']].map(([days,label])=>`<button data-days="${days}" class="${windowDays===days?'active':''}" aria-pressed="${windowDays===days}">${label}</button>`).join('')}</div>${trend()}<p class="muted">Pale area: daily revenue · Line: 7-day average. This window affects this chart only.</p></section><section class="panel"><h2>Revenue by category</h2><p class="muted">Contribution to paid-order revenue · RON</p>${bars(data.categories,r=>r.category,'net_revenue')}</section></div><div class="insights">${[['Leading revenue channel',names[top.channel],`${fmt(top.net_revenue/revenue*100,1)}% of paid-order revenue`],['Highest session conversion',names[best.channel],`${fmt(best.conversion_rate*100,1)}% of channel sessions converted`],['Returning buyers',`${r.repeat_customers} of ${r.paying_customers}`,'Paying customers with at least two paid orders']].map(([label,value,note])=>`<div class="insight"><small>${esc(label)}</small><strong>${esc(value)}</strong><small>${esc(note)}</small></div>`).join('')}</div>${tablePanel()}`;
+    return `<div class="grid"><section class="panel trend"><h2>Revenue over time</h2><p class="muted">Daily paid revenue and 7-day rolling average · RON</p><div class="trend-controls">${[[0,'Full period'],[30,'Last 30 days'],[14,'Last 14 days']].map(([days,label])=>`<button data-days="${days}" class="${windowDays===days?'active':''}" aria-pressed="${windowDays===days}">${label}</button>`).join('')}</div>${trend()}<p class="muted">Pale area: daily revenue · Line: 7-calendar-day average. This window affects this chart only.</p></section><section class="panel"><h2>Revenue by category</h2><p class="muted">Contribution to paid-order revenue · RON</p>${bars(data.categories,r=>r.category,'net_revenue')}</section></div><div class="insights">${[['Leading revenue channel',names[top.channel],`${fmt(top.net_revenue/revenue*100,1)}% of paid-order revenue`],['Highest session conversion',names[best.channel],`${fmt(best.conversion_rate*100,1)}% of channel sessions converted`],['Returning buyers',`${r.repeat_customers} of ${r.paying_customers}`,'Paying customers with at least two paid orders']].map(([label,value,note])=>`<div class="insight"><small>${esc(label)}</small><strong>${esc(value)}</strong><small>${esc(note)}</small></div>`).join('')}</div>${tablePanel()}`;
 }
 
 function acquisition() {
@@ -136,8 +138,12 @@ function categories() {
     return `<div class="grid equal"><section class="panel"><h2>Revenue contribution</h2><p class="muted">Paid sales by product category · RON</p>${bars(data.categories,r=>r.category,'net_revenue')}</section><section class="panel"><h2>Estimated product margin</h2><p class="muted">Paid sales less synthetic product cost · RON</p>${bars(data.categories,r=>r.category,'estimated_product_margin')}</section></div><section class="panel"><div class="table-head"><div><h2>Category breakdown</h2><p class="muted">Excludes tax, shipping, overhead and acquisition cost</p></div><button id="export-categories" class="secondary">${icon('download')}Export CSV</button></div><div class="table-wrap"><table><thead><tr>${['Category','Paid units','Revenue (RON)','Product margin (RON)'].map(v=>`<th scope="col">${v}</th>`).join('')}</tr></thead><tbody>${data.categories.map(r=>`<tr><td>${esc(r.category)}</td><td>${fmt(r.paid_units)}</td><td>${fmt(r.net_revenue,2)}</td><td>${fmt(r.estimated_product_margin,2)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
 
+function quality() {
+    const results = CommerceAnalytics.checks(data);
+    return `<section class="panel"><div class="table-head"><div><h2>Snapshot validation</h2><p class="muted">Browser-side checks against independently calculated source totals. CI runs additional Python and dbt tests before export.</p></div><span class="badge">${results.filter(r=>r.pass).length} / ${results.length} passed</span></div><div class="check-list">${results.map(r=>`<div class="check-row"><span>${esc(r.label)}</span><strong class="${r.pass?'pass':'fail'}">${r.pass?'Passed':'Failed'}</strong></div>`).join('')}</div></section><section class="panel guide"><h2>Snapshot provenance</h2><p>Source: deterministic synthetic CSV fixture. Only aggregate marts are published. No customer-level records, credentials or external analytics tracking are included in the snapshot.</p><p>Build timestamp: <code>${esc(data.metadata.generated_at)}</code></p><p>Source revision: <code>${esc(data.metadata.commit)}</code></p></section>`;
+}
 function guide() {
-    return `<section class="panel guide"><h2>How this demo works</h2><p>This public demo displays a <strong>verified, read-only snapshot</strong> exported from PostgreSQL marts after dbt and independent CSV reconciliation pass. It is not connected to a live database. The full Python/PostgreSQL/dbt/Streamlit application and reproducible Docker setup are available in the public repository.</p><p><code>Synthetic CSV → Python COPY → PostgreSQL → dbt → tested marts → reporting snapshot</code></p><h2>Metric contracts</h2><ul><li>Revenue: paid item quantity × unit price; cancelled/refunded orders add zero.</li><li>AOV: paid-order revenue / paid orders.</li><li>Conversion: sessions with at least one paid order / sessions.</li><li>Repeat buyers: customers with at least two paid orders / paying customers in this dataset.</li><li>Product margin: paid quantity × (unit price − unit cost); not net profit.</li></ul><p>All KPIs cover the full dataset. Trend windows affect their chart only. Searches filter the table and exported CSV; CSV conversion values are fractions. All data and RON amounts are fictional.</p><p>Incremental ingestion supports ordered synthetic batches; dbt models rebuild fully. External API sources, production monitoring and anomaly detection are not implemented.</p><p><a href="https://github.com/dutuvalentin16-dev/commerce-intelligence/blob/main/docs/case-study.md">Read the case study ↗</a> · <a href="https://github.com/dutuvalentin16-dev/commerce-intelligence/actions">View automated validation ↗</a></p></section>`;
+    return `<section class="panel guide"><h2>How this demo works</h2><p>This public demo displays a <strong>verified, read-only snapshot</strong> exported from PostgreSQL marts after dbt and independent CSV reconciliation pass. It is not connected to a live database. The full Python/PostgreSQL/dbt/Streamlit application and reproducible Docker setup are available in the public repository.</p><p><code>Synthetic CSV → Python COPY → PostgreSQL → dbt → tested marts → reporting snapshot</code></p><h2>Metric contracts</h2><ul><li>Revenue: paid item quantity × unit price; cancelled/refunded orders add zero.</li><li>AOV: paid-order revenue / paid orders.</li><li>Conversion: sessions with at least one paid order / sessions.</li><li>Repeat buyers: customers with at least two paid orders / paying customers in this dataset.</li><li>Product margin: paid quantity × (unit price − unit cost); not net profit.</li></ul><p>All KPIs cover the full dataset. Trend windows affect their chart only. Searches filter the table and exported CSV; CSV conversion and revenue share values are fractions. Revenue per session = channel paid revenue / sessions; revenue share = channel paid revenue / total paid revenue. Missing order dates are zero-filled for the calendar-day trend. All data and RON amounts are fictional.</p><p>Incremental ingestion supports ordered synthetic batches; dbt models rebuild fully. External API sources, production monitoring and anomaly detection are not implemented.</p><p><a href="https://github.com/dutuvalentin16-dev/commerce-intelligence/blob/main/docs/case-study.md">Read the case study ↗</a> · <a href="https://github.com/dutuvalentin16-dev/commerce-intelligence/actions">View automated validation ↗</a></p></section>`;
 }
 
 function csvDownload(rows, filename) {
@@ -163,6 +169,7 @@ function render() {
         overview,
         acquisition,
         categories,
+        quality,
         guide
     } [view])();
     document.querySelectorAll('[data-days]').forEach(b => b.onclick = () => {
@@ -176,7 +183,7 @@ function render() {
     };
     const exportButton = document.querySelector('#export');
     if (exportButton) exportButton.onclick = () => csvDownload([
-        ['Channel', 'Sessions', 'Converted sessions', 'Conversion', 'Revenue (RON)'], ...channelRows().map(r => [names[r.channel], r.sessions, r.converted_sessions, r.conversion_rate, r.net_revenue])
+        ['Channel', 'Sessions', 'Converted sessions', 'Conversion', 'Revenue (RON)', 'RON / session', 'Revenue share'], ...channelRows().map(r => [names[r.channel] || r.channel, r.sessions, r.converted_sessions, r.conversion_rate, r.net_revenue, r.revenue_per_session ?? '', r.revenue_share ?? ''])
     ], 'channel-performance.csv');
     const categoryButton = document.querySelector('#export-categories');
     if (categoryButton) categoryButton.onclick = () => csvDownload([
@@ -194,21 +201,38 @@ function toggle() {
 }
 document.querySelector('#toggle').onclick = toggle;
 if (innerWidth < 900) toggle();
+const themeButton = document.querySelector('#theme');
+let savedTheme;
+try { savedTheme = localStorage.getItem('commerce-theme'); } catch (_) {}
+function applyTheme(dark) {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    themeButton.textContent = dark ? 'Light mode' : 'Dark mode';
+    themeButton.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+    themeButton.setAttribute('aria-pressed', String(dark));
+}
+applyTheme(savedTheme ? savedTheme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+themeButton.onclick = () => {
+    const dark = document.documentElement.dataset.theme !== 'dark';
+    applyTheme(dark);
+    try { localStorage.setItem('commerce-theme', dark ? 'dark' : 'light'); } catch (_) {}
+};
 window.addEventListener('hashchange', render);
 fetch('data.json').then(r => {
     if (!r.ok) throw Error('Snapshot unavailable');
     return r.json();
 }).then(snapshot => {
     data = snapshot;
-    const target = Number(data.metadata.baseline.revenue);
-    const totals = [sum(data.daily, 'net_revenue'), sum(data.channels, 'net_revenue'), sum(data.categories, 'net_revenue'), sum(data.repeat, 'total_customer_revenue')];
-    if (totals.some(v => Math.abs(v - target) > .005) || sum(data.daily, 'paid_orders') !== data.metadata.baseline.paid_orders) throw Error('Snapshot reconciliation failed');
+    const checks = CommerceAnalytics.checks(data);
+    if (checks.some(c => !c.pass)) throw Error('Snapshot validation failed: ' + checks.filter(c=>!c.pass).map(c=>c.label).join(', '));
+    CommerceAnalytics.calendarDays(data.daily);
     document.querySelector('#quality').textContent = '✓ Reconciled';
     document.querySelector('#period').textContent = `${data.daily[0].order_date} – ${data.daily.at(-1).order_date} · UTC`;
     document.querySelector('#build').textContent = `Snapshot built ${data.metadata.generated_at.slice(0,10)} · Fictional RON`;
     renderKpis();
     render();
 }).catch(error => {
+    data = undefined;
     document.querySelector('#quality').textContent = 'Data unavailable';
+    document.querySelector('#quality').classList.add('failed');
     document.querySelector('#content').innerHTML = `<p class="error" role="alert">${esc(error.message)}. Please see the source repository for the reproducible demo.</p>`;
 });

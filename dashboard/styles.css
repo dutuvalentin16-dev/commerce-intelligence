@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 :root { --ink:#17191f; --muted:#4e525a; --line:#e2e4e6; --canvas:#fff; --soft:#f5f7f9; }
 html, body, .stApp, button, input { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; }
 .stApp { background:var(--canvas); color:#0d0f14; -webkit-font-smoothing:antialiased; }
@@ -118,3 +118,24 @@ p, h1, h2, h3, input, button p,
 [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p,
 .insight-note, .insight-label, .footer, .quality-status { font-size:11px; }
 [data-testid="stCaptionContainer"] { opacity:1!important; color:#667085!important; }
+
+/* Shared enterprise palette for the database-backed local dashboard (light mode). */
+:root{--ink:#0f172a;--muted:#475569;--line:#e5e7eb;--canvas:#f6f7f9;--soft:#f6f7f9;--accent:#2563eb}
+.stApp{background:var(--canvas);color:var(--ink)}
+[data-testid="stSidebar"]{background:#12151c;color:#e5e9f0;border-color:#232833;transition:width 200ms ease,min-width 200ms ease,max-width 200ms ease}
+[data-testid="stSidebar"] .brand-name,[data-testid="stSidebar"] .sidebar-footer strong{color:#e5e9f0}
+[data-testid="stSidebar"] .brand-sub,[data-testid="stSidebar"] .nav-label,[data-testid="stSidebar"] .side-note,[data-testid="stSidebar"] .side-note strong,[data-testid="stSidebar"] .sidebar-footer p{color:#9aa4b2}
+[data-testid="stSidebar"] .brand-mark{background:#2563eb;border-radius:10px}
+[data-testid="stSidebar"] [data-testid="stRadio"] label p,[data-testid="stSidebar"] .stButton button{color:#b4bdcb}
+[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked){background:#1e2a44;box-shadow:none}
+[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) p{color:#e5e9f0}
+[data-testid="stSidebar"] [data-testid="stRadio"] label::before,[data-testid="stSidebar"] .stButton button::after{filter:invert(1)}
+[data-testid="stSidebar"] .stTextInput input{background:#232833;color:#e5e9f0}
+[data-testid="stSidebar"] hr,[data-testid="stSidebar"] .sidebar-footer{border-color:#232833}
+[data-testid="stMetric"]{border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 1px 2px 0 rgb(0 0 0 / .04)}
+.st-key-kpi-4 [data-testid="stMetric"]{border-right:1px solid var(--line)}
+[class*="st-key-kpi-"]{border-bottom:0}
+.st-key-panel-trend,.st-key-panel-mix,.st-key-panel-channels,.st-key-panel-left,.st-key-panel-right,.st-key-panel-breakdown,.st-key-panel-definitions,.st-key-panel-lineage{border:1px solid var(--line)!important;border-radius:12px!important;background:white;padding:16px!important;box-shadow:0 1px 2px 0 rgb(0 0 0 / .04)}
+.insight{background:white;border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px 0 rgb(0 0 0 / .04)}
+.hero h1{font-weight:700}.panel-title{font-weight:600}.stDownloadButton button{background:#2563eb;color:white}.stDownloadButton button:hover{background:#1d4ed8;color:white}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}

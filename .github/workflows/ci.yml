@@ -66,6 +66,14 @@ jobs:
         run: python -m pytest -q tests/test_dashboard.py
       - name: Export verified public reporting snapshot
         run: python -m commerce_pipeline.export_demo
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify public dashboard analytics
+        run: |
+          node --check demo/app.js
+          node --check demo/analytics.js
+          node --test tests/demo-analytics.test.cjs
       - name: Configure GitHub Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5

@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import tempfile
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -12,6 +13,18 @@ import psycopg
 from psycopg.rows import dict_row
 
 from commerce_pipeline.verify_metrics import verify
+from commerce_pipeline.generate_sample_data import generate, write_csv, TABLE_FIELDS
+
+
+def require_synthetic_fixture(directory: Path) -> None:
+    """Public exports are restricted to the canonical, deterministic demo fixture."""
+    with tempfile.TemporaryDirectory() as temp:
+        expected = Path(temp)
+        write_csv(generate(), expected)
+        for table in TABLE_FIELDS:
+            name = f'{table}.csv'
+            if not (directory / name).is_file() or (directory / name).read_bytes() != (expected / name).read_bytes():
+                raise ValueError(f'Public export requires the canonical synthetic fixture: {name}')
 
 
 def export(output: Path) -> None:
@@ -24,21 +37,23 @@ def export(output: Path) -> None:
     if (not expected or len(actual) != len(expected) or set(actual) != expected
             or any(r['status'] not in ('success', 'pass') for r in results)):
         raise ValueError('Run a successful complete dbt build before exporting the demo')
+    require_synthetic_fixture(Path('data/sample'))
     baseline = verify(Path('data/sample'))
     config = {'host': os.getenv('PGHOST', 'localhost'), 'port': int(os.getenv('PGPORT', '5434')),
               'dbname': os.getenv('PGDATABASE', 'commerce'), 'user': os.getenv('PGUSER', 'commerce'),
               'password': os.getenv('PGPASSWORD', 'commerce'), 'connect_timeout': 5}
-    tables = {'daily': ('mart_daily_sales', 'order_date'),
-              'channels': ('mart_channel_performance', 'net_revenue DESC'),
-              'categories': ('mart_category_performance', 'net_revenue DESC'),
-              'repeat': ('mart_customer_repeat', 'paying_customers')}
+    # Explicit aggregate allowlist: schema additions never leak into public JSON.
+    tables = {'daily': ('mart_daily_sales', 'order_date', 'order_date, all_orders, paid_orders, cancelled_orders, refunded_orders, net_revenue, average_paid_order_value'),
+              'channels': ('mart_channel_performance', 'net_revenue DESC, channel', 'channel, sessions, converted_sessions, net_revenue, conversion_rate'),
+              'categories': ('mart_category_performance', 'net_revenue DESC, category', 'category, paid_units, net_revenue, estimated_product_margin'),
+              'repeat': ('mart_customer_repeat', 'paying_customers', 'paying_customers, repeat_customers, repeat_customer_rate, total_customer_revenue')}
     payload = {'metadata': {'generated_at': datetime.now(UTC).isoformat(),
                             'commit': os.getenv('GITHUB_SHA', 'local-build'),
                             'mode': 'Verified synthetic reporting snapshot', 'baseline': baseline}}
     with psycopg.connect(**config, row_factory=dict_row) as conn:
         conn.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
-        for key, (table, order) in tables.items():
-            payload[key] = conn.execute(f'SELECT * FROM analytics.{table} ORDER BY {order}').fetchall()
+        for key, (table, order, columns) in tables.items():
+            payload[key] = conn.execute(f'SELECT {columns} FROM analytics.{table} ORDER BY {order}').fetchall()
     def encode(value):
         if isinstance(value, Decimal):
             return float(value)

@@ -16,6 +16,15 @@ An end-to-end ecommerce analytics pipeline with Python ingestion, PostgreSQL, di
 
 > All customer, order and session data are synthetic. Monetary values use fictional RON; reported results describe the generated dataset, not actual business performance.
 
+## Version 2 — reporting workspace
+The public workspace adds a responsive enterprise layout, persistent light/dark theme,
+a data-quality view, calendar-day revenue trends, and acquisition efficiency metrics
+(revenue per session and revenue share). The local Streamlit app uses the matching
+light palette. Public exports require the canonical deterministic synthetic dataset
+and select aggregate columns explicitly. Node regression tests check the exported
+snapshot, calculations and tamper detection in CI. The browser does not connect to
+PostgreSQL or call any commerce APIs. Google Fonts is optional; system fonts are fallbacks.
+
 ## Online demo and local application
 
 **[Open the interactive demo](https://dutuvalentin16-dev.github.io/commerce-intelligence/)** — no account required.
@@ -27,8 +36,8 @@ The main Python/Streamlit application remains available through the local quicks
 
 ![Commerce overview: revenue, orders, conversion and acquisition](docs/images/dashboard-overview.png)
 
-Four views cover the overview, acquisition, category economics and metric definitions.
-A light monochrome interface uses local SVG icons, a persistent collapsible icon rail,
+The public workspace covers overview, acquisition, category economics, data quality and metric definitions.
+An enterprise light/dark public interface uses local SVG icons, a collapsible icon rail,
 semantic HTML tables and data-driven weekly sparklines.
 Charts include hover details and a selectable trend window; channel/category tables can
 be exported as CSV. A read-time revenue cross-check compares all four marts with raw
