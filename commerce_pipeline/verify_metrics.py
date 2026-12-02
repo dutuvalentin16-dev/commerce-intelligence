@@ -77,6 +77,7 @@ def verify(directory: Path) -> dict[str, object]:
                 (len(customers), sum(n >= 2 for n in customers.values()), expected_revenue))
     return {"revenue": str(expected_revenue), "orders": len(orders),
             "paid_orders": len(paid), "sessions": len(sessions),
+            "converted_sessions": len({o["session_id"] for o in paid}),
             "paying_customers": len(customers),
             "repeat_customers": sum(n >= 2 for n in customers.values())}
 

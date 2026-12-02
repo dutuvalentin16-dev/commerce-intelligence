@@ -55,7 +55,7 @@ if collapsed:
 st.html('<style>' + sidebar_control_css + '</style>')
 
 
-GREEN, GOLD, INK = "#17191f", "#9ba0a6", "#17191f"
+GREEN, GOLD, INK = "#2563eb", "#16a34a", "#0f172a"
 CHANNEL_NAMES = {"organic": "Organic search", "paid_search": "Paid search", "direct": "Direct",
                  "email": "Email", "social": "Social"}
 

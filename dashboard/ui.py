@@ -37,8 +37,8 @@ def sparkline(values, name: str) -> str:
     gradient = f'spark-{escape(name, quote=True)}'
     return (f'<svg class="sparkline" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 82 36" '
             f'role="img" aria-label="{escape(name)} weekly trend"><defs><linearGradient id="{gradient}" '
-            'x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#17191f" stop-opacity=".12"/>'
-            '<stop offset="100%" stop-color="#17191f" stop-opacity="0"/></linearGradient></defs>'
+            'x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563eb" stop-opacity=".12"/>'
+            '<stop offset="100%" stop-color="#2563eb" stop-opacity="0"/></linearGradient></defs>'
             f'<polygon points="2,35 {line} 80,35" fill="url(#{gradient})"/>'
-            f'<polyline points="{line}" fill="none" stroke="#17191f" stroke-width="1.7" '
+            f'<polyline points="{line}" fill="none" stroke="#2563eb" stroke-width="1.7" '
             'stroke-linecap="round" stroke-linejoin="round"/></svg>')
